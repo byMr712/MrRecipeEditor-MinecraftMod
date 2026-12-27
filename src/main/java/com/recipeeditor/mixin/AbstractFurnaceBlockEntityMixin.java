@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(AbstractFurnaceBlockEntity.class)
 public abstract class AbstractFurnaceBlockEntityMixin {
 
-    @Inject(method = "canBurn", at = @At("HEAD"), cancellable = true, require = 0)
+    @Inject(method = "canBurn(Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/world/item/crafting/RecipeHolder;Lnet/minecraft/core/NonNullList;I)Z", at = @At("HEAD"), cancellable = true, require = 0)
     private static void onCanBurn(RegistryAccess registryManager, RecipeHolder<? extends AbstractCookingRecipe> recipe, NonNullList<ItemStack> slots, int count, CallbackInfoReturnable<Boolean> cir) {
         if (com.recipeeditor.RecipeEditorMod.isDedicatedServer()) return;
 
@@ -47,7 +47,7 @@ public abstract class AbstractFurnaceBlockEntityMixin {
         cir.setReturnValue(output.getCount() + result.getCount() <= maxAllowed);
     }
 
-    @Inject(method = "burn", at = @At("HEAD"), cancellable = true, require = 0)
+    @Inject(method = "burn(Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/world/item/crafting/RecipeHolder;Lnet/minecraft/core/NonNullList;I)Z", at = @At("HEAD"), cancellable = true, require = 0)
     private static void onBurn(RegistryAccess registryManager, RecipeHolder<? extends AbstractCookingRecipe> recipe, NonNullList<ItemStack> slots, int count, CallbackInfoReturnable<Boolean> cir) {
         if (com.recipeeditor.RecipeEditorMod.isDedicatedServer()) return;
 
@@ -88,12 +88,12 @@ public abstract class AbstractFurnaceBlockEntityMixin {
         cir.setReturnValue(true);
     }
 
-    @Inject(method = "canBurn", at = @At("HEAD"), cancellable = true, require = 0)
+    @Inject(method = "canBurn(Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/world/item/crafting/RecipeHolder;Lnet/minecraft/core/NonNullList;ILnet/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity;)Z", at = @At("HEAD"), cancellable = true, require = 0)
     private static void onCanBurnNeoForge(RegistryAccess registryManager, RecipeHolder<? extends AbstractCookingRecipe> recipe, NonNullList<ItemStack> slots, int count, AbstractFurnaceBlockEntity furnace, CallbackInfoReturnable<Boolean> cir) {
         onCanBurn(registryManager, recipe, slots, count, cir);
     }
 
-    @Inject(method = "burn", at = @At("HEAD"), cancellable = true, require = 0)
+    @Inject(method = "burn(Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/world/item/crafting/RecipeHolder;Lnet/minecraft/core/NonNullList;ILnet/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity;)Z", at = @At("HEAD"), cancellable = true, require = 0)
     private static void onBurnNeoForge(RegistryAccess registryManager, RecipeHolder<? extends AbstractCookingRecipe> recipe, NonNullList<ItemStack> slots, int count, AbstractFurnaceBlockEntity furnace, CallbackInfoReturnable<Boolean> cir) {
         onBurn(registryManager, recipe, slots, count, cir);
     }

@@ -2,9 +2,9 @@
 
 # [MR] Recipe Editor
 
-![Java 21](https://img.shields.io/badge/Java-25-blue.svg)
-![Minecraft](https://img.shields.io/badge/Minecraft-26.3-blue.svg)
-![Fabric](https://img.shields.io/badge/Loader-Fabric-blue.svg)
+![Java](https://img.shields.io/badge/Java-21_%7C_25-blue.svg)
+![Minecraft](https://img.shields.io/badge/Minecraft-1.21--26.4.1-blue.svg)
+![Loaders](https://img.shields.io/badge/Loaders-Fabric_%7C_NeoForge-blue.svg)
 ![ModMenu](https://img.shields.io/badge/ModMenu-Supported-blue.svg)
 ![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)
 
@@ -87,20 +87,22 @@ Configuration file is saved at: `config/mrrecipeeditor.json`.
 ## Installation
 
 1. Download the latest release from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/mr-recipe-editor) or [GitHub Releases](https://github.com/byMr712/MrRecipeEditor-MinecraftMod/releases).
-2. Requires:
-   - [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api)
-   - [Mod Menu](https://www.curseforge.com/minecraft/mc-mods/modmenu)
+2. Requirements (Fabric):
+   - [Mod Menu](https://www.curseforge.com/minecraft/mc-mods/modmenu) (Fabric API is not required)
+   - NeoForge requires no extra dependencies.
 3. Place the `.jar` file into your `mods` folder.
 4. Launch the game.
 
 ## Building
 
-1. Requires Java 25 and Fabric Loader for Minecraft 26.3.
+1. Requires Java 25 (for `26.x`) or Java 21 (for `1.21.x`), Minecraft `26.4.1`.
 2. To build the project, run:
    ```bash
    ./gradlew build
    ```
-3. The built file will be located at `build/libs/MrRecipeEditor-Fabric-1.21.4-byMr712-v1.3.jar`.
+3. The built files will be located in `build/libs/`:
+   - `MrRecipeEditor-Fabric-26.4.1-byMr712-v1.4.jar`
+   - `MrRecipeEditor-NeoForge-26.4.1-byMr712-v1.4.jar`
 
 ## Credits & License
 

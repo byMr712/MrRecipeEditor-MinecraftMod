@@ -1,5 +1,5 @@
 plugins {
-    id 'fabric-loom' version '1.18-SNAPSHOT'
+    id 'net.fabricmc.fabric-loom' version '1.18-SNAPSHOT'
     id 'maven-publish'
 }
 
@@ -26,14 +26,6 @@ repositories {
     }
 }
 
-loom {
-    runs {
-        client {
-            property "fabric.runtimeMappingNamespace", "named"
-        }
-    }
-}
-
 fabricApi {
     configureTests {
         createSourceSet = true
@@ -46,28 +38,24 @@ fabricApi {
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    if (project.hasProperty('yarn_mappings') && !project.property('yarn_mappings').toString().trim().isEmpty()) {
-        mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
-    } else {
-        mappings files("empty-mappings.jar")
-    }
-    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
     def fabricApi = project.findProperty('fabric_api_version') ?: project.findProperty('fabric_version')
     if (fabricApi) {
-        modLocalRuntime "net.fabricmc.fabric-api:fabric-api:${fabricApi}"
+        compileOnly "net.fabricmc.fabric-api:fabric-api:${fabricApi}"
+        localRuntime "net.fabricmc.fabric-api:fabric-api:${fabricApi}"
         gametestImplementation "net.fabricmc.fabric-api:fabric-api:${fabricApi}"
     }
 
     if (project.hasProperty('modmenu_version') && !project.property('modmenu_version').toString().trim().isEmpty()) {
-        modCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
-        modLocalRuntime "com.terraformersmc:modmenu:${project.modmenu_version}"
+        compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+        localRuntime "com.terraformersmc:modmenu:${project.modmenu_version}"
     }
     if (project.hasProperty('rei_version') && !project.property('rei_version').toString().trim().isEmpty()) {
-        modCompileOnly "me.shedaniel:RoughlyEnoughItems-api-fabric:${project.rei_version}"
-        modCompileOnly "me.shedaniel:RoughlyEnoughItems-default-plugin-fabric:${project.rei_version}"
+        compileOnly "me.shedaniel:RoughlyEnoughItems-api-fabric:${project.rei_version}"
+        compileOnly "me.shedaniel:RoughlyEnoughItems-default-plugin-fabric:${project.rei_version}"
     }
     if (project.hasProperty('architectury_version') && !project.property('architectury_version').toString().trim().isEmpty()) {
-        modCompileOnly "dev.architectury:architectury-fabric:${project.architectury_version}"
+        compileOnly "dev.architectury:architectury-fabric:${project.architectury_version}"
     }
 }
 
@@ -80,7 +68,7 @@ processResources {
 }
 
 tasks.matching { it.name == 'runClientGameTest' }.configureEach {
-    jvmArgs '-Dfabric.client.gametest.disableNetworkSynchronizer=true'
+    jvmArgs '-Dfabric.client.gametest.disableNetworkSynchronizer=true', '-Djava.awt.headless=true'
 }
 
 def targetJavaVersion = project.minecraft_version.startsWith('26') ? 25 : 21
@@ -99,13 +87,10 @@ java {
 }
 
 jar {
+    archiveFileName = "${project.archives_base_name}.jar"
     from("LICENSE") {
         rename { "${it}_${project.base.archivesName.get()}" }
     }
-}
-
-remapJar {
-    archiveFileName = "${project.archives_base_name}.jar"
 }
 
 tasks.matching { it.name == 'sourcesJar' || it.name == 'remapSourcesJar' || it.name == 'javadocJar' }.configureEach {
@@ -231,15 +216,15 @@ build.dependsOn(jarNeoForge)
 
 def allBuildsDir = file("C:/Users/Mr712/Documents/MrRecipeEditor_all_builds")
 tasks.register('copyToAllBuildsFabric', Copy) {
-    dependsOn remapJar
-    from remapJar.archiveFile
+    dependsOn jar
+    from jar.archiveFile
     into file("${allBuildsDir}/Fabric")
     doLast {
         copy {
-            from remapJar.archiveFile
+            from jar.archiveFile
             into allBuildsDir
         }
-        println ">>> Copied ${remapJar.archiveFileName.get()} to ${allBuildsDir.absolutePath}/Fabric!"
+        println ">>> Copied ${jar.archiveFileName.get()} to ${allBuildsDir.absolutePath}/Fabric!"
     }
 }
 

@@ -8,6 +8,21 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.TestInput;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.minecraft.world.item.crafting.SmithingRecipeInput;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * End-to-end Client GameTest exercising RecipeEditorScreen both on the title screen
@@ -78,15 +93,43 @@ public class RecipeEditorClientGameTest implements FabricClientGameTest {
             ctx.waitTicks(10);
             ctx.takeScreenshot("03_ingame_recipe_editor_custom_recipe");
 
+            // Reload from disk to verify atomic JSON persistence
+            RecipeEditorConfig.reloadLocal();
             ctx.runOnClient(mc -> {
                 if (!RecipeEditorConfig.getInstance().hasCustomRecipe("minecraft:diamond")) {
-                    throw new AssertionError("Custom recipe for diamond was not registered in config!");
+                    throw new AssertionError("Custom recipe for diamond did not survive reloadLocal()!");
                 }
                 if (mc.gui.screen() != null) {
                     mc.gui.screen().onClose();
                 }
             });
             ctx.waitTicks(20);
+
+            // Run on server thread via execute() + waitTick() so gametest thread sync never deadlocks
+            MinecraftServer server = ctx.computeOnClient(mc -> mc.getSingleplayerServer());
+            if (server == null) {
+                throw new AssertionError("Integrated MinecraftServer was null during live gametest!");
+            }
+            AtomicBoolean done = new AtomicBoolean(false);
+            AtomicReference<Throwable> err = new AtomicReference<>();
+            server.execute(() -> {
+                try {
+                    verifyLiveRecipeManager(server);
+                } catch (Throwable t) {
+                    err.set(t);
+                } finally {
+                    done.set(true);
+                }
+            });
+            for (int i = 0; i < 40 && !done.get(); i++) {
+                ctx.waitTick();
+            }
+            if (!done.get()) {
+                throw new AssertionError("Timed out waiting for live RecipeManager verification on server thread!");
+            }
+            if (err.get() != null) {
+                throw new AssertionError("Live RecipeManager verification failed", err.get());
+            }
 
             ctx.takeScreenshot("04_ingame_world_after_recipe_save");
 
@@ -97,5 +140,83 @@ public class RecipeEditorClientGameTest implements FabricClientGameTest {
         }
 
         System.out.println("[RecipeEditorClientGameTest] Complete client gametest workflow PASSED!");
+    }
+
+    private static CustomRecipeData makeRecipe(RecipeTypeEnum type, String resultId, int count, String... slots) {
+        CustomRecipeData r = new CustomRecipeData();
+        r.type = type;
+        r.resultItemId = resultId;
+        r.resultCount = count;
+        for (int i = 0; i < slots.length && i < 9; i++) {
+            r.patternSlots[i] = slots[i];
+        }
+        return r;
+    }
+
+    private static void verifyLiveRecipeManager(MinecraftServer server) {
+        ServerLevel level = server.overworld();
+        RecipeManager rm = server.getRecipeManager();
+        RecipeEditorConfig cfg = RecipeEditorConfig.getInstance();
+
+        CustomRecipeData smelt = makeRecipe(RecipeTypeEnum.SMELTING, "minecraft:emerald", 1, "minecraft:dirt");
+        CustomRecipeData blast = makeRecipe(RecipeTypeEnum.BLASTING, "minecraft:gold_ingot", 1, "minecraft:dirt");
+        CustomRecipeData smoke = makeRecipe(RecipeTypeEnum.SMOKING, "minecraft:cooked_beef", 1, "minecraft:dirt");
+        CustomRecipeData stonecut = makeRecipe(RecipeTypeEnum.STONECUTTING, "minecraft:obsidian", 1, "minecraft:dirt");
+        CustomRecipeData campfire = makeRecipe(RecipeTypeEnum.CAMPFIRE_COOKING, "minecraft:bread", 1, "minecraft:dirt");
+        CustomRecipeData smith = makeRecipe(RecipeTypeEnum.SMITHING, "minecraft:netherite_ingot", 1,
+                "minecraft:air", "minecraft:iron_ingot", "minecraft:coal");
+        CustomRecipeData override = makeRecipe(RecipeTypeEnum.SHAPED_CRAFTING, "minecraft:crafting_table", 1,
+                "minecraft:air");
+        override.overrideExisting = true;
+        override.overriddenId = "minecraft:crafting_table";
+
+        List<CustomRecipeData> added = List.of(smelt, blast, smoke, stonecut, campfire, smith, override);
+        try {
+            for (CustomRecipeData r : added) {
+                cfg.addOrUpdateRecipe(r);
+            }
+
+            CraftingInput dirtPair = CraftingInput.of(2, 1, List.of(new ItemStack(Items.DIRT), new ItemStack(Items.DIRT)));
+            SingleRecipeInput dirtSingle = new SingleRecipeInput(new ItemStack(Items.DIRT));
+            SmithingRecipeInput smithIn = new SmithingRecipeInput(ItemStack.EMPTY, new ItemStack(Items.IRON_INGOT), new ItemStack(Items.COAL));
+
+            assertCustomMatch(rm.getRecipeFor(RecipeType.CRAFTING, dirtPair, level), "CRAFTING");
+            assertCustomMatch(rm.getRecipeFor(RecipeType.SMELTING, dirtSingle, level), "SMELTING");
+            assertCustomMatch(rm.getRecipeFor(RecipeType.BLASTING, dirtSingle, level), "BLASTING");
+            assertCustomMatch(rm.getRecipeFor(RecipeType.SMOKING, dirtSingle, level), "SMOKING");
+            assertCustomMatch(rm.getRecipeFor(RecipeType.STONECUTTING, dirtSingle, level), "STONECUTTING");
+            assertCustomMatch(rm.getRecipeFor(RecipeType.CAMPFIRE_COOKING, dirtSingle, level), "CAMPFIRE_COOKING");
+            assertCustomMatch(rm.getRecipeFor(RecipeType.SMITHING, smithIn, level), "SMITHING");
+
+            // Vanilla crafting_table (4 oak planks) must be suppressed while overridden
+            CraftingInput planks2x2 = CraftingInput.of(2, 2, List.of(
+                    new ItemStack(Items.OAK_PLANKS), new ItemStack(Items.OAK_PLANKS),
+                    new ItemStack(Items.OAK_PLANKS), new ItemStack(Items.OAK_PLANKS)));
+            if (rm.getRecipeFor(RecipeType.CRAFTING, planks2x2, level).isPresent()) {
+                throw new AssertionError("Overridden vanilla crafting_table recipe should be suppressed!");
+            }
+        } finally {
+            for (CustomRecipeData r : added) {
+                cfg.removeRecipe(r);
+            }
+        }
+
+        // After removing override, vanilla crafting_table recipe must be restored
+        CraftingInput planks2x2 = CraftingInput.of(2, 2, List.of(
+                new ItemStack(Items.OAK_PLANKS), new ItemStack(Items.OAK_PLANKS),
+                new ItemStack(Items.OAK_PLANKS), new ItemStack(Items.OAK_PLANKS)));
+        if (rm.getRecipeFor(RecipeType.CRAFTING, planks2x2, level).isEmpty()) {
+            throw new AssertionError("Vanilla crafting_table recipe was not restored after removing override!");
+        }
+    }
+
+    private static void assertCustomMatch(Optional<? extends RecipeHolder<?>> match, String label) {
+        if (match.isEmpty()) {
+            throw new AssertionError("Expected live custom " + label + " recipe match from RecipeManager!");
+        }
+        String ns = match.get().id().identifier().getNamespace();
+        if (!"recipeeditor".equals(ns)) {
+            throw new AssertionError("Expected namespace 'recipeeditor' for " + label + ", got '" + ns + "'");
+        }
     }
 }

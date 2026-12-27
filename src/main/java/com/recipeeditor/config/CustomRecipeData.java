@@ -270,7 +270,7 @@ public class CustomRecipeData {
             if (!items.isEmpty()) {
                 return Ingredient.of(items.toArray(new Item[0]));
             }
-            TagKey<Item> tagKey = tagId != null ? TagKey.create(Registries.ITEM, tagId) : TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("minecraft", "empty"));
+            TagKey<Item> tagKey = tagId != null ? TagKey.create(Registries.ITEM, tagId) : TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("minecraft", "empty"));
             return Ingredient.of(new EmptyTagHolderSet(tagKey));
         }
         Item item = getItemAt(slot);

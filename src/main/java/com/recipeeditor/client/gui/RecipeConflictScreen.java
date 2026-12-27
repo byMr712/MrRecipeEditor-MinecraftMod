@@ -189,17 +189,20 @@ public class RecipeConflictScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
         updateUiScale();
         int vWidth = getVirtualWidth();
         int vHeight = getVirtualHeight();
 
-        DrawContext context = new DrawContext(graphics);
-        context.getMatrices().pushMatrix();
-        context.getMatrices().scale(uiScale, uiScale);
-
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         int scaledMouseX = (int) (mouseX / uiScale);
         int scaledMouseY = (int) (mouseY / uiScale);
+
+        GuiGraphicsExtractor scaledGraphics = new GuiGraphicsExtractor(this.minecraft, graphics.guiRenderState, scaledMouseX, scaledMouseY);
+        DrawContext context = new DrawContext(scaledGraphics);
+        context.getMatrices().pushMatrix();
+        context.getMatrices().scale(uiScale, uiScale);
 
         // Dark dim background
         context.fill(0, 0, vWidth, vHeight, 0xCC101010);
@@ -224,7 +227,7 @@ public class RecipeConflictScreen extends Screen {
 
         renderConflictList(context, scaledMouseX, scaledMouseY, listX, listTop, listW, listH, listBottom);
 
-        super.extractRenderState(graphics, scaledMouseX, scaledMouseY, delta);
+        super.extractRenderState(scaledGraphics);
 
         context.getMatrices().popMatrix();
     }

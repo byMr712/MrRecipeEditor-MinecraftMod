@@ -197,7 +197,23 @@ public class RecipeEditorMod {
                     public <T> java.util.Optional<net.minecraft.core.HolderLookup.RegistryLookup<T>> lookup(net.minecraft.resources.ResourceKey<? extends net.minecraft.core.Registry<? extends T>> key) {
                         java.util.Optional<net.minecraft.core.HolderLookup.RegistryLookup<T>> res =
                                 (java.util.Optional<net.minecraft.core.HolderLookup.RegistryLookup<T>>) (java.util.Optional<?>) baseProvider.lookup(key);
-                        if (res.isPresent()) return res;
+                        if (res.isPresent()) {
+                            net.minecraft.core.HolderLookup.RegistryLookup<T> delegate = res.get();
+                            return java.util.Optional.of(new net.minecraft.core.HolderLookup.RegistryLookup<T>() {
+                                @Override public net.minecraft.resources.ResourceKey<? extends net.minecraft.core.Registry<? extends T>> key() { return delegate.key(); }
+                                @Override public com.mojang.serialization.Lifecycle registryLifecycle() { return delegate.registryLifecycle(); }
+                                @Override public java.util.stream.Stream<net.minecraft.core.HolderSet.Named<T>> listTags() { return delegate.listTags(); }
+                                @Override public java.util.stream.Stream<net.minecraft.core.Holder.Reference<T>> listElements() { return delegate.listElements(); }
+                                @Override public java.util.Optional<net.minecraft.core.Holder.Reference<T>> get(net.minecraft.resources.ResourceKey<T> resourceKey) { return delegate.get(resourceKey); }
+                                @Override public java.util.Optional<net.minecraft.core.HolderSet.Named<T>> get(net.minecraft.tags.TagKey<T> tagKey) {
+                                    try {
+                                        java.util.Optional<net.minecraft.core.HolderSet.Named<T>> t = delegate.get(tagKey);
+                                        if (t.isPresent()) return t;
+                                    } catch (IllegalStateException ignored) {}
+                                    return java.util.Optional.of(net.minecraft.core.HolderSet.emptyNamed(new net.minecraft.core.HolderOwner<T>() {}, tagKey));
+                                }
+                            });
+                        }
                         return java.util.Optional.of(new net.minecraft.core.HolderLookup.RegistryLookup<T>() {
                             @Override
                             public net.minecraft.resources.ResourceKey<? extends net.minecraft.core.Registry<? extends T>> key() {
@@ -238,8 +254,10 @@ public class RecipeEditorMod {
 
                     @Override
                     public <T> java.util.Optional<net.minecraft.core.HolderSet.Named<T>> get(net.minecraft.tags.TagKey<T> tagKey) {
-                        java.util.Optional<net.minecraft.core.HolderSet.Named<T>> res = baseProvider.get(tagKey);
-                        if (res.isPresent()) return res;
+                        try {
+                            java.util.Optional<net.minecraft.core.HolderSet.Named<T>> res = baseProvider.get(tagKey);
+                            if (res.isPresent()) return res;
+                        } catch (IllegalStateException ignored) {}
                         return java.util.Optional.of(net.minecraft.core.HolderSet.emptyNamed(new net.minecraft.core.HolderOwner<T>() {}, tagKey));
                     }
 

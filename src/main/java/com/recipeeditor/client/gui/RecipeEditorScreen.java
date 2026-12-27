@@ -585,31 +585,31 @@ public class RecipeEditorScreen extends Screen {
                 selectedType == RecipeTypeEnum.SMOKING || selectedType == RecipeTypeEnum.CAMPFIRE_COOKING);
 
         for (Button btn : typeButtons) {
-            btn.visible = hasItem;
+            btn.setVisible(hasItem);
         }
-        if (prevWorkstationBtn != null) prevWorkstationBtn.visible = hasItem && (RecipeTypeEnum.values().length > workstationsPerPage);
-        if (nextWorkstationBtn != null) nextWorkstationBtn.visible = hasItem && (RecipeTypeEnum.values().length > workstationsPerPage);
-        if (prevVariantBtn != null) prevVariantBtn.visible = hasActiveCraft;
+        if (prevWorkstationBtn != null) prevWorkstationBtn.setVisible(hasItem && (RecipeTypeEnum.values().length > workstationsPerPage));
+        if (nextWorkstationBtn != null) nextWorkstationBtn.setVisible(hasItem && (RecipeTypeEnum.values().length > workstationsPerPage));
+        if (prevVariantBtn != null) prevVariantBtn.setVisible(hasActiveCraft);
         if (variantField != null) variantField.setVisible(hasActiveCraft);
-        if (nextVariantBtn != null) nextVariantBtn.visible = hasActiveCraft;
+        if (nextVariantBtn != null) nextVariantBtn.setVisible(hasActiveCraft);
         if (resultCountField != null) resultCountField.setVisible(hasActiveCraft);
-        if (minusCountBtn != null) minusCountBtn.visible = hasActiveCraft;
-        if (plusCountBtn != null) plusCountBtn.visible = hasActiveCraft;
+        if (minusCountBtn != null) minusCountBtn.setVisible(hasActiveCraft);
+        if (plusCountBtn != null) plusCountBtn.setVisible(hasActiveCraft);
         if (cookingTimeField != null) cookingTimeField.setVisible(isFurnaceMachine);
         if (experienceField != null) experienceField.setVisible(isFurnaceMachine);
-        if (saveCraftBtn != null) saveCraftBtn.visible = hasActiveCraft;
-        if (clearCraftBtn != null) clearCraftBtn.visible = hasActiveCraft;
+        if (saveCraftBtn != null) saveCraftBtn.setVisible(hasActiveCraft);
+        if (clearCraftBtn != null) clearCraftBtn.setVisible(hasActiveCraft);
         if (shapelessToggleBtn != null) {
             boolean isShapedTable = hasActiveCraft && (selectedType == RecipeTypeEnum.SHAPED_CRAFTING);
-            shapelessToggleBtn.visible = isShapedTable;
+            shapelessToggleBtn.setVisible(isShapedTable);
             shapelessToggleBtn.active = enabled && hasEditPermission();
             shapelessToggleBtn.setMessage(getShapelessBtnText());
         }
         boolean isCustomCraft = targetItem != null && configCopy.hasCustomRecipe(targetItem);
         boolean showDelete = (currentFilter == CatalogFilter.CUSTOM || showCustomDeleteButtons) && (hasActiveCraft) && isCustomCraft;
-        if (deleteVariantBtn != null) deleteVariantBtn.visible = showDelete;
-        if (deleteRecipeBtn != null) deleteRecipeBtn.visible = showDelete;
-        if (createRecipeBtn != null) createRecipeBtn.visible = (hasItem && !hasActiveCraft);
+        if (deleteVariantBtn != null) deleteVariantBtn.setVisible(showDelete);
+        if (deleteRecipeBtn != null) deleteRecipeBtn.setVisible(showDelete);
+        if (createRecipeBtn != null) createRecipeBtn.setVisible((hasItem && !hasActiveCraft));
     }
 
     private Component getShapelessBtnText() {
@@ -1206,7 +1206,7 @@ public class RecipeEditorScreen extends Screen {
         if (clearSearchBtn == null || searchField == null) return;
         boolean hasText = !searchField.getText().isEmpty();
         boolean enabled = configCopy.modEnabled && isLocalWorldCreator();
-        clearSearchBtn.visible = hasText;
+        clearSearchBtn.setVisible(hasText);
         clearSearchBtn.active = hasText && enabled;
         if (hasText) {
             searchField.setWidth(searchWidth - 20);
@@ -1295,7 +1295,7 @@ public class RecipeEditorScreen extends Screen {
                     .bounds(x, y, btnW, btnH)
                     .build();
 
-            btn.visible = (targetItem != null);
+            btn.setVisible((targetItem != null));
             typeButtons.add(btn);
             typeButtonEnums.add(t);
             this.addRenderableWidget(btn);
@@ -1311,7 +1311,7 @@ public class RecipeEditorScreen extends Screen {
                 }
             }).bounds(leftPaneX, pagerY, 16, 11).build();
             prevWorkstationBtn.active = workstationPage > 0;
-            prevWorkstationBtn.visible = (targetItem != null);
+            prevWorkstationBtn.setVisible((targetItem != null));
             this.addRenderableWidget(prevWorkstationBtn);
 
             nextWorkstationBtn = Button.builder(Component.literal("▶"), b -> {
@@ -1321,7 +1321,7 @@ public class RecipeEditorScreen extends Screen {
                 }
             }).bounds(leftPaneX + leftPaneWidth - 16, pagerY, 16, 11).build();
             nextWorkstationBtn.active = workstationPage < maxPages - 1;
-            nextWorkstationBtn.visible = (targetItem != null);
+            nextWorkstationBtn.setVisible((targetItem != null));
             this.addRenderableWidget(nextWorkstationBtn);
         }
     }
@@ -1926,19 +1926,22 @@ public class RecipeEditorScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        DrawContext context = new DrawContext(graphics);
-
-        // Mod's semi-transparent dark overlay across the entire unscaled screen
-        context.fill(0, 0, this.width, this.height, 0x90000000);
-
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         int scaledMouseX = (int) (mouseX / uiScale);
         int scaledMouseY = (int) (mouseY / uiScale);
+
+        // Mod's semi-transparent dark overlay across the entire unscaled screen
+        new DrawContext(graphics).fill(0, 0, this.width, this.height, 0x90000000);
+
+        GuiGraphicsExtractor scaledGraphics = new GuiGraphicsExtractor(this.minecraft, graphics.guiRenderState, scaledMouseX, scaledMouseY);
+        DrawContext context = new DrawContext(scaledGraphics);
 
         context.getMatrices().pushMatrix();
         context.getMatrices().scale(uiScale, uiScale);
 
-        super.extractRenderState(graphics, scaledMouseX, scaledMouseY, delta);
+        super.extractRenderState(scaledGraphics);
 
         int centerX = getVirtualWidth() / 2;
 
@@ -2111,7 +2114,7 @@ public class RecipeEditorScreen extends Screen {
             } else if (currentRecipe == null) {
                 hintStartY = gridStartY + 68;
             } else {
-                boolean deleteBtnsVisible = (deleteRecipeBtn != null && deleteRecipeBtn.visible);
+                boolean deleteBtnsVisible = (deleteRecipeBtn != null && deleteRecipeBtn.isVisible());
                 hintStartY = deleteBtnsVisible ? (actionBtnY + 82) : (actionBtnY + 42);
             }
             int vBottomY = getVirtualHeight() - 22;
@@ -2220,11 +2223,11 @@ public class RecipeEditorScreen extends Screen {
             context.fill(0, 0, getVirtualWidth(), getVirtualHeight(), 0x99181818);
 
             // Re-render toggle button and exit button so they stay sharp and bright on top of the veil
-            if (toggleEnabledBtn != null && toggleEnabledBtn.visible) {
-                toggleEnabledBtn.extractRenderState(graphics, scaledMouseX, scaledMouseY, delta);
+            if (toggleEnabledBtn != null && toggleEnabledBtn.isVisible()) {
+                toggleEnabledBtn.extractRenderState(scaledGraphics);
             }
-            if (exitBtn != null && exitBtn.visible) {
-                exitBtn.extractRenderState(graphics, scaledMouseX, scaledMouseY, delta);
+            if (exitBtn != null && exitBtn.isVisible()) {
+                exitBtn.extractRenderState(scaledGraphics);
             }
 
             // Render message on top of veil
@@ -2239,11 +2242,11 @@ public class RecipeEditorScreen extends Screen {
 
         // Render Hover Tooltip (outside matrices, at native screen resolution)
         if (!configCopy.modEnabled) {
-            if (toggleEnabledBtn != null && toggleEnabledBtn.visible && toggleEnabledBtn.isHovered()) {
+            if (toggleEnabledBtn != null && toggleEnabledBtn.isVisible() && toggleEnabledBtn.isHovered()) {
                 try {
                     context.drawTooltip(this.font, Component.translatable("recipeeditor.tooltip.toggle_mod"), mouseX, mouseY);
                 } catch (Throwable ignored) {}
-            } else if (exitBtn != null && exitBtn.visible && exitBtn.isHovered()) {
+            } else if (exitBtn != null && exitBtn.isVisible() && exitBtn.isHovered()) {
                 try {
                     context.drawTooltip(this.font, Component.translatable("recipeeditor.tooltip.exit"), mouseX, mouseY);
                 } catch (Throwable ignored) {}
@@ -2260,7 +2263,7 @@ public class RecipeEditorScreen extends Screen {
                         context.drawTooltip(this.font, hoveredStack.getHoverName(), mouseX, mouseY);
                     } catch (Throwable ignored) {}
                 }
-            } else if (shapelessToggleBtn != null && shapelessToggleBtn.visible && shapelessToggleBtn.isHovered()) {
+            } else if (shapelessToggleBtn != null && shapelessToggleBtn.isVisible() && shapelessToggleBtn.isHovered()) {
                 boolean shapeless = currentRecipe != null && currentRecipe.isShapeless;
                 List<Component> lines = shapeless
                         ? List.of(
@@ -2288,39 +2291,39 @@ public class RecipeEditorScreen extends Screen {
     }
 
     private Component getHoveredButtonTooltip(int scaledMouseX, int scaledMouseY) {
-        if (toggleEnabledBtn != null && toggleEnabledBtn.visible && toggleEnabledBtn.isHovered()) {
+        if (toggleEnabledBtn != null && toggleEnabledBtn.isVisible() && toggleEnabledBtn.isHovered()) {
             return Component.translatable("recipeeditor.tooltip.toggle_mod");
         }
         for (int i = 0; i < typeButtons.size(); i++) {
             Button btn = typeButtons.get(i);
-            if (btn.visible && btn.isHovered()) {
+            if (btn.isVisible() && btn.isHovered()) {
                 if (i < typeButtonEnums.size()) {
                     return typeButtonEnums.get(i).getTooltip();
                 }
             }
         }
-        if (prevWorkstationBtn != null && prevWorkstationBtn.visible && prevWorkstationBtn.isHovered()) {
+        if (prevWorkstationBtn != null && prevWorkstationBtn.isVisible() && prevWorkstationBtn.isHovered()) {
             return Component.translatable("recipeeditor.tooltip.prev_workstation");
         }
-        if (nextWorkstationBtn != null && nextWorkstationBtn.visible && nextWorkstationBtn.isHovered()) {
+        if (nextWorkstationBtn != null && nextWorkstationBtn.isVisible() && nextWorkstationBtn.isHovered()) {
             return Component.translatable("recipeeditor.tooltip.next_workstation");
         }
-        if (prevVariantBtn != null && prevVariantBtn.visible && prevVariantBtn.isHovered()) {
+        if (prevVariantBtn != null && prevVariantBtn.isVisible() && prevVariantBtn.isHovered()) {
             return Component.translatable("recipeeditor.tooltip.prev_variant");
         }
         if (variantField != null && variantField.isVisible() && variantField.isMouseOver(scaledMouseX, scaledMouseY)) {
             return Component.translatable("recipeeditor.tooltip.variant_field");
         }
-        if (nextVariantBtn != null && nextVariantBtn.visible && nextVariantBtn.isHovered()) {
+        if (nextVariantBtn != null && nextVariantBtn.isVisible() && nextVariantBtn.isHovered()) {
             return Component.translatable("recipeeditor.tooltip.next_variant");
         }
-        if (minusCountBtn != null && minusCountBtn.visible && minusCountBtn.isHovered()) {
+        if (minusCountBtn != null && minusCountBtn.isVisible() && minusCountBtn.isHovered()) {
             return Component.translatable("recipeeditor.tooltip.minus_count");
         }
         if (resultCountField != null && resultCountField.isVisible() && resultCountField.isMouseOver(scaledMouseX, scaledMouseY)) {
             return Component.translatable("recipeeditor.tooltip.count_field");
         }
-        if (plusCountBtn != null && plusCountBtn.visible && plusCountBtn.isHovered()) {
+        if (plusCountBtn != null && plusCountBtn.isVisible() && plusCountBtn.isHovered()) {
             return Component.translatable("recipeeditor.tooltip.plus_count");
         }
         if (cookingTimeField != null && cookingTimeField.isVisible()) {
@@ -2353,24 +2356,24 @@ public class RecipeEditorScreen extends Screen {
                 return Component.translatable("recipeeditor.tooltip.experience_field", String.format(Locale.ROOT, "%.1f", xp));
             }
         }
-        if (saveCraftBtn != null && saveCraftBtn.visible && saveCraftBtn.isHovered()) {
+        if (saveCraftBtn != null && saveCraftBtn.isVisible() && saveCraftBtn.isHovered()) {
             return Component.translatable("recipeeditor.tooltip.save_craft");
         }
-        if (clearCraftBtn != null && clearCraftBtn.visible && clearCraftBtn.isHovered()) {
+        if (clearCraftBtn != null && clearCraftBtn.isVisible() && clearCraftBtn.isHovered()) {
             return Component.translatable("recipeeditor.tooltip.clear_all");
         }
-        if (deleteVariantBtn != null && deleteVariantBtn.visible && deleteVariantBtn.isHovered()) {
+        if (deleteVariantBtn != null && deleteVariantBtn.isVisible() && deleteVariantBtn.isHovered()) {
             return Component.translatable("recipeeditor.tooltip.delete_variant");
         }
-        if (deleteRecipeBtn != null && deleteRecipeBtn.visible && deleteRecipeBtn.isHovered()) {
+        if (deleteRecipeBtn != null && deleteRecipeBtn.isVisible() && deleteRecipeBtn.isHovered()) {
             return Component.translatable("recipeeditor.tooltip.delete_recipe");
         }
-        if (createRecipeBtn != null && createRecipeBtn.visible && createRecipeBtn.isHovered()) {
+        if (createRecipeBtn != null && createRecipeBtn.isVisible() && createRecipeBtn.isHovered()) {
             return Component.translatable("recipeeditor.tooltip.create_recipe");
         }
         for (int i = 0; i < filterButtons.size(); i++) {
             Button btn = filterButtons.get(i);
-            if (btn.visible && btn.isHovered()) {
+            if (btn.isVisible() && btn.isHovered()) {
                 CatalogFilter[] filters = CatalogFilter.values();
                 if (i < filters.length) {
                     CatalogFilter f = filters[i];
@@ -2378,40 +2381,40 @@ public class RecipeEditorScreen extends Screen {
                 }
             }
         }
-        if (prevTabBtn != null && prevTabBtn.visible && prevTabBtn.isHovered()) {
+        if (prevTabBtn != null && prevTabBtn.isVisible() && prevTabBtn.isHovered()) {
             return Component.translatable("recipeeditor.tooltip.prev_tab");
         }
-        if (nextTabBtn != null && nextTabBtn.visible && nextTabBtn.isHovered()) {
+        if (nextTabBtn != null && nextTabBtn.isVisible() && nextTabBtn.isHovered()) {
             return Component.translatable("recipeeditor.tooltip.next_tab");
         }
         for (int i = 0; i < tabButtons.size(); i++) {
             Button btn = tabButtons.get(i);
-            if (btn.visible && btn.isHovered()) {
+            if (btn.isVisible() && btn.isHovered()) {
                 int tabIdx = tabScrollOffset + i;
                 if (tabIdx >= 0 && tabIdx < modTabs.size()) {
                     return Component.translatable("recipeeditor.tooltip.tab_mod", modTabs.get(tabIdx).displayName);
                 }
             }
         }
-        if (clearSearchBtn != null && clearSearchBtn.visible && clearSearchBtn.isHovered()) {
+        if (clearSearchBtn != null && clearSearchBtn.isVisible() && clearSearchBtn.isHovered()) {
             return Component.translatable("recipeeditor.tooltip.clear_search");
         }
         if (searchField != null && searchField.isVisible() && searchField.isMouseOver(scaledMouseX, scaledMouseY)) {
             return Component.translatable("recipeeditor.tooltip.search");
         }
-        if (prevPageBtn != null && prevPageBtn.visible && prevPageBtn.isHovered()) {
+        if (prevPageBtn != null && prevPageBtn.isVisible() && prevPageBtn.isHovered()) {
             return Component.translatable("recipeeditor.tooltip.prev_page");
         }
-        if (nextPageBtn != null && nextPageBtn.visible && nextPageBtn.isHovered()) {
+        if (nextPageBtn != null && nextPageBtn.isVisible() && nextPageBtn.isHovered()) {
             return Component.translatable("recipeeditor.tooltip.next_page");
         }
-        if (toggleHintsBtn != null && toggleHintsBtn.visible && toggleHintsBtn.isHovered()) {
+        if (toggleHintsBtn != null && toggleHintsBtn.isVisible() && toggleHintsBtn.isHovered()) {
             return Component.translatable("recipeeditor.tooltip.toggle_hints");
         }
-        if (resetDefaultsBtn != null && resetDefaultsBtn.visible && resetDefaultsBtn.isHovered()) {
+        if (resetDefaultsBtn != null && resetDefaultsBtn.isVisible() && resetDefaultsBtn.isHovered()) {
             return Component.translatable("recipeeditor.tooltip.reset_defaults");
         }
-        if (exitBtn != null && exitBtn.visible && exitBtn.isHovered()) {
+        if (exitBtn != null && exitBtn.isVisible() && exitBtn.isHovered()) {
             return Component.translatable("recipeeditor.tooltip.exit");
         }
         return null;
@@ -2485,23 +2488,23 @@ public class RecipeEditorScreen extends Screen {
         MouseButtonEvent scaledEvent = new MouseButtonEvent(sX, sY, event.buttonInfo());
 
         if (!isLocalWorldCreator()) {
-            if (exitBtn != null && exitBtn.visible && exitBtn.isMouseOver(sX, sY)) {
+            if (exitBtn != null && exitBtn.isVisible() && exitBtn.isMouseOver(sX, sY)) {
                 return exitBtn.mouseClicked(scaledEvent, doubleClick);
             }
             return false;
         }
 
         if (!configCopy.modEnabled) {
-            if (toggleEnabledBtn != null && toggleEnabledBtn.visible && toggleEnabledBtn.isMouseOver(sX, sY)) {
+            if (toggleEnabledBtn != null && toggleEnabledBtn.isVisible() && toggleEnabledBtn.isMouseOver(sX, sY)) {
                 return toggleEnabledBtn.mouseClicked(scaledEvent, doubleClick);
             }
-            if (exitBtn != null && exitBtn.visible && exitBtn.isMouseOver(sX, sY)) {
+            if (exitBtn != null && exitBtn.isVisible() && exitBtn.isMouseOver(sX, sY)) {
                 return exitBtn.mouseClicked(scaledEvent, doubleClick);
             }
             return false;
         }
 
-        if (clearSearchBtn != null && clearSearchBtn.visible && clearSearchBtn.isMouseOver(sX, sY)) {
+        if (clearSearchBtn != null && clearSearchBtn.isVisible() && clearSearchBtn.isMouseOver(sX, sY)) {
             return clearSearchBtn.mouseClicked(scaledEvent, doubleClick);
         }
 

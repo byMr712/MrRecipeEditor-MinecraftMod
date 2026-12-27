@@ -11,6 +11,7 @@ base {
 }
 
 repositories {
+    mavenLocal()
     mavenCentral()
     maven {
         name = "Fabric"
@@ -26,19 +27,32 @@ repositories {
     }
 }
 
-loom {
-    if (project.minecraft_version.startsWith('26')) {
-        noIntermediateMappings()
+sourceSets {
+    gametest {
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.output + main.runtimeClasspath
     }
 }
 
-fabricApi {
-    configureTests {
-        createSourceSet = true
-        modId = "recipeeditor-test"
-        enableGameTests = false
-        enableClientGameTests = true
-        eula = true
+loom {
+    createRemapConfigurations(sourceSets.gametest)
+    mods {
+        "recipeeditor" {
+            sourceSet sourceSets.main
+        }
+        "recipeeditor-test" {
+            sourceSet sourceSets.gametest
+        }
+    }
+    runs {
+        clientGameTest {
+            client()
+            name = "Client GameTest (${project.minecraft_version})"
+            source sourceSets.gametest
+            vmArg "-Dfabric.client.gametest=true"
+            vmArg "-Djava.awt.headless=true"
+            runDir = "build/run/clientGameTest"
+        }
     }
 }
 
@@ -51,6 +65,9 @@ dependencies {
         mappings files("empty-mappings.jar")
     }
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modGametestImplementation("org.webtrade:FabricGametestsExtended:1.0.0+mc${project.minecraft_version}") {
+        exclude group: "net.fabricmc", module: "fabric-loader"
+    }
     def fabricApi = project.findProperty('fabric_api_version') ?: project.findProperty('fabric_version')
     if (fabricApi) {
         modImplementation "net.fabricmc.fabric-api:fabric-api:${fabricApi}"
